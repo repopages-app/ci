@@ -10,9 +10,13 @@ Subcommands:
               pass 2  only files with a relative page link, so links to pages created in later
                       chunks of pass 1 resolve. The app rewrites a page only if a link target now
                       resolves differently, so re-running an import creates no new page versions.
+            Then one prune call with no files and `tree`: every Markdown path at REV (not filtered by
+            --prefix or --exclude). The app archives the pages whose file is no longer in it.
+            --no-prune skips that call; --allow-mass-archive lets it archive more than half of a
+            mapping's pages (the app refuses otherwise).
   pull-edits  Turn edits made in Confluence into merge requests (see "Edits made in Confluence" below).
   selftest  Offline checks: HMAC test vectors, chunking, exclusion globs, link detection, diagram fences,
-            code includes, the pending-edit header parser and the acknowledgement payload.
+            code includes, the import prune call, the pending-edit header parser and the acknowledgement payload.
 
 Code includes (--includes on, the default): FastAPI-style markers `{* ../../docs_src/app.py ln[1:9] *}`
 are replaced by a fenced code block with that file's content from REV, because the app only sees
@@ -124,6 +128,7 @@ import base64
 import hashlib
 import hmac
 import html
+import io
 import json
 import os
 import re
@@ -257,7 +262,8 @@ def send(url: str, secret: str, payload: dict, label: str) -> int:
             print(f"{label}: {len(payload['files'])} files, {len(body)} bytes -> network error: {redact(str(e))}", flush=True)
             return 0
         took = time.monotonic() - t0
-        what = f"{len(payload['files'])} files" + (f", {len(payload['pending'])} pending" if "pending" in payload else "")
+        what = (f"{len(payload['files'])} files" + (f", {len(payload['pending'])} pending" if "pending" in payload else "")
+                + (f", {len(payload['tree'])} tree path(s)" if "tree" in payload else ""))
         print(f"{label}: {what}, {len(body)} bytes -> HTTP {status} {text.strip()} ({took:.1f} s)", flush=True)
         if attempt == 1 and (status == 429 or status >= 500):
             print(f"{label}: retrying once in {RETRY_WAIT_S} s", flush=True)
@@ -2137,7 +2143,49 @@ def cmd_import(a) -> int:
                      if linked and not a.no_links_pass else (0, 0))
     if rc2:
         return rc2
-    return partial_result(partial1 + partial2, a.allow_partial, ". Re-run the import; unchanged files are skipped.")
+    rc3, partial3 = run_prune(envelope, git.tree_files(), url, secret, a)
+    if rc3:
+        return rc3
+    return partial_result(partial1 + partial2 + partial3, a.allow_partial, ". Re-run the import; unchanged files are skipped.")
+
+
+def prune_body(envelope: dict, tree_paths, allow_mass_archive: bool) -> dict:
+    """The import's prune call: no files, and `tree` = every Markdown path at the commit, sorted.
+
+    Deliberately not filtered by --prefix or --exclude: the app routes paths to mappings itself, and a
+    narrower prefix or exclude here must never make an existing file look deleted."""
+    body = {**envelope, "files": [], "tree": sorted(p for p in tree_paths if MD_RE.search(p))}
+    if allow_mass_archive:
+        body["allowMassArchive"] = True
+    return body
+
+
+def run_prune(envelope: dict, tree_paths, url: str, secret: str, a):
+    """Send the prune call after both import passes were delivered, so the app archives the pages
+    whose files are gone. Returns (rc, partial) like run_pass: rc 1 when the call failed; partial 1
+    on HTTP 207. Skipped (rc 0) with --no-prune or when the path list does not fit one call."""
+    if a.no_prune:
+        print("prune skipped (--no-prune): pages of deleted files are not archived", flush=True)
+        return 0, 0
+    body = prune_body(envelope, tree_paths, a.allow_mass_archive)
+    size = len(encode(body))
+    if size > a.max_bytes:
+        print(f"WARN prune: the list of {len(body['tree'])} Markdown path(s) is {size} bytes, more than {a.max_bytes}; "
+              "not sent, so pages of deleted files were not archived", file=sys.stderr, flush=True)
+        return 0, 0
+    if a.dry_run:
+        print(f"prune (dry run): {len(body['tree'])} Markdown path(s) in the tree, {size} bytes"
+              + (", allowMassArchive" if a.allow_mass_archive else ""), flush=True)
+        return 0, 0
+    print(f"prune: {len(body['tree'])} Markdown path(s) in the tree; pages of files not in it are archived", flush=True)
+    status = send(url, secret, body, "prune")
+    if status == 207:
+        return 0, 1
+    if not 200 <= status < 300:
+        print(f"prune: stopping. HTTP {status or 'network error'}; see the RepoPages settings page or `forge logs`.",
+              file=sys.stderr)
+        return 1, 0
+    return 0, 0
 
 
 def cmd_selftest(_a) -> int:
@@ -2487,6 +2535,45 @@ def cmd_selftest(_a) -> int:
         post = real_post
     assert ap.parse_args(["push"]).allow_partial is False and ap.parse_args(["import", "--allow-partial"]).allow_partial is True
 
+    # 10b. Import prune call: every Markdown path at the commit, ignoring --prefix and --exclude.
+    tree = ["docs/b.md", "docs/a.md", "README.md", "other/CLAUDE.md", "docs/img/x.png", "notes/n.markdown"]
+    imp = {"repo": "o/r", "sha": "0" * 40, "mode": "import"}
+    body = prune_body(imp, tree, False)
+    assert body == {**imp, "files": [], "tree": ["README.md", "docs/a.md", "docs/b.md", "notes/n.markdown", "other/CLAUDE.md"]}, body
+    assert prune_body(imp, tree, True)["allowMassArchive"] is True
+    assert ap.parse_args(["import"]).no_prune is False and ap.parse_args(["import"]).allow_mass_archive is False
+    prune_args = lambda *flags: ap.parse_args(["import", "--prefix", "docs/", "--exclude", "CLAUDE.md", *flags])
+    sent_bodies = []
+
+    def prune_post(_url, body, _signature):
+        sent_bodies.append(json.loads(body))
+        return 207, '{"status":"partial"}'
+
+    post = prune_post
+    try:
+        with open(os.devnull, "w") as null:
+            out, err, sys.stdout, sys.stderr = sys.stdout, sys.stderr, null, null
+            try:
+                assert run_prune(imp, tree, "https://x", "s", prune_args()) == (0, 1)  # 207 counts as partial
+                assert sent_bodies == [body], sent_bodies
+                sent_bodies.clear()
+                assert run_prune(imp, tree, "https://x", "s", prune_args("--allow-mass-archive")) == (0, 1)
+                assert sent_bodies[0]["allowMassArchive"] is True, sent_bodies
+                sent_bodies.clear()
+                assert run_prune(imp, tree, "https://x", "s", prune_args("--no-prune")) == (0, 0) and sent_bodies == []
+                assert run_prune(imp, tree, "https://x", "s", prune_args("--dry-run")) == (0, 0) and sent_bodies == []
+                # Too large for one call: skipped with a WARN on stderr, the import still succeeds.
+                big_tree = [f"docs/{i:04}-a-long-enough-page-name.md" for i in range(100)]
+                sys.stderr = warned = io.StringIO()
+                assert run_prune(imp, big_tree, "https://x", "s", prune_args("--max-bytes", "1024")) == (0, 0) and sent_bodies == []
+                assert warned.getvalue().startswith("WARN prune:") and "not archived" in warned.getvalue(), warned.getvalue()
+                post = lambda *_: (401, '{"status":"unauthorized"}')
+                assert run_prune(imp, tree, "https://x", "s", prune_args()) == (1, 0)
+            finally:
+                sys.stdout, sys.stderr = out, err
+    finally:
+        post = real_post
+
     # 11. pull-edits: the repopages-pending.md header parser.
     md = "# Reply drafter — Grüße\n\nBe brief.\n"
     hdr = {"repo": "owner/name", "path": "docs/prompts/x.md", "baseSha": "ab" * 20, "pageId": "123", "version": 17,
@@ -2588,6 +2675,10 @@ def build_parser():
         if name == "import":
             p.add_argument("--force", action="store_true", help="pass 1 rewrites every page even if unchanged")
             p.add_argument("--no-links-pass", action="store_true", help="skip pass 2")
+            p.add_argument("--no-prune", action="store_true",
+                           help="do not archive pages whose files are no longer in the repo")
+            p.add_argument("--allow-mass-archive", action="store_true",
+                           help="let the import archive more than half of a mapping's pages (the app refuses otherwise)")
         else:
             p.add_argument("--force", action="store_true", help="rewrite the pages even if unchanged")
             p.add_argument("paths", nargs="*", metavar="PATH",
