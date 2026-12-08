@@ -1,6 +1,9 @@
 # RepoPages CI client
 
 [![CI](https://github.com/repopages-app/ci/actions/workflows/ci.yml/badge.svg)](https://github.com/repopages-app/ci/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/repopages-app/ci)](https://github.com/repopages-app/ci/releases)
+[![License: MIT](https://img.shields.io/github/license/repopages-app/ci)](LICENSE)
+[![Atlassian Marketplace](https://img.shields.io/badge/Atlassian%20Marketplace-RepoPages%20for%20Confluence-0052CC)](https://marketplace.atlassian.com/apps/3052580529/repopages-for-confluence?hosting=cloud&tab=overview)
 
 Publish the Markdown in your Git repository as Confluence pages. This is the CI side of
 [RepoPages for Confluence](https://marketplace.atlassian.com/apps/3052580529/repopages-for-confluence?hosting=cloud&tab=overview):
