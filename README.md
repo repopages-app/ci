@@ -42,14 +42,14 @@ jobs:
           mode: ${{ inputs.full_import && 'import' || 'push' }}
 ```
 
-The first run is a full import: open the Actions tab, **RepoPages → Run workflow**, tick `full_import`. After that every push to `main` sends only the files the commit changed. [`examples/github-actions.yml`](examples/github-actions.yml) adds a `force` input that rewrites every page.
+The first run is a full import: open the Actions tab, **RepoPages → Run workflow**, tick `full_import`. After that every push to `main` sends only the files the commit changed. An import also archives the Confluence pages whose files are no longer in the repository. [`examples/github-actions.yml`](examples/github-actions.yml) adds a `force` input that rewrites every page.
 
 Inputs:
 
 | Input | Default | Meaning |
 |---|---|---|
 | `url`, `secret` | required | sync URL and signing secret from the settings page, as repository secrets |
-| `mode` | `push` | `push` sends the files changed by the commit; `import` sends the whole tree in two passes, so links between pages resolve |
+| `mode` | `push` | `push` sends the files changed by the commit; `import` sends the whole tree in two passes, so links between pages resolve, then archives the pages whose files are no longer in the repository |
 | `prefix` | `''` | the folder the mapping covers, with a trailing slash |
 | `force` | `false` | rewrite pages even when the file is unchanged |
 | `exclude` | `''` | comma-separated globs to leave out, e.g. `CLAUDE.md,drafts/**` |
@@ -95,13 +95,15 @@ docker run --rm -v "$PWD:/repo" -w /repo -e REPOPAGES_URL -e REPOPAGES_SECRET \
 ```sh
 export REPOPAGES_URL='<sync URL>' REPOPAGES_SECRET='<secret>'
 python3 repopages_push.py push   --repo owner/name --prefix docs/      # the files changed by HEAD
-python3 repopages_push.py import --repo owner/name --prefix docs/      # the whole tree, first time
+python3 repopages_push.py import --repo owner/name --prefix docs/      # the whole tree; archives pages of deleted files
+python3 repopages_push.py import --no-prune --repo owner/name --prefix docs/  # the whole tree, archive nothing
 python3 repopages_push.py push   --dry-run --repo owner/name docs/a.md  # show the payload, send nothing
 python3 repopages_push.py selftest                                      # offline checks, no network
 ```
 
 [`examples/any-ci.sh`](examples/any-ci.sh) is the same with a `curl` connection test first. `python3 repopages_push.py --help` lists every flag; the main ones:
 
+- `import` ends with one call that lists every Markdown path in the repository, so the app archives the pages whose files are gone. The list ignores `--prefix` and `--exclude`, so a narrower prefix or an exclude never makes an existing file look deleted. `--no-prune` skips that call. The app refuses to archive more than half of a mapping's pages in one import; `--allow-mass-archive` allows it. If the list does not fit one call, the client prints a `WARN` and archives nothing.
 - Content is read from git at `--rev` (default `HEAD`), not from the working tree, so what is sent is what was committed.
 - `--exclude GLOB` (repeatable, or comma-separated): a pattern without `/` matches a file name at any depth (`CLAUDE.md`), one with `/` matches the repository path (`drafts/**`). The mapping's own include and exclude patterns in Confluence always apply on top.
 - `--render auto|off`, `--diagram-format svg|png|both`, `--diagram-theme neutral|light|dark`, `--diagram-background COLOR`. Mermaid needs `mmdc` on `PATH` or `MERMAID_CLI` set to a command; PlantUML needs `PLANTUML_JAR` with `java`, or `plantuml` on `PATH`.
