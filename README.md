@@ -1,5 +1,7 @@
 # RepoPages CI client
 
+[![CI](https://github.com/repopages-app/ci/actions/workflows/ci.yml/badge.svg)](https://github.com/repopages-app/ci/actions/workflows/ci.yml)
+
 Docs as code for Confluence. The client side of [RepoPages for Confluence](https://marketplace.atlassian.com/apps/3052580529/repopages-for-confluence?hosting=cloud&tab=overview): your CI runs it on every push, it signs the Markdown files that changed and sends them to RepoPages, which writes one Confluence page per file. Mermaid and PlantUML blocks are rendered here, on your runner, and sent as SVG. Nothing in Confluence ever connects to your Git host. That makes private, self-hosted and VPN-only repositories work without any OAuth grant or GitHub app: the only thing that reads the repository is your own CI.
 
 Three ways to run it:
@@ -205,6 +207,14 @@ Exit codes of `pull-edits`: `0` done (a malformed attachment is a warning, the p
 ## Versions
 
 Tags follow semver. `v1` moves with every 1.x release, so `uses: repopages-app/ci@v1` and `ghcr.io/repopages-app/ci:1` pick up fixes; pin `@v1.0.0` or `:1.0.0` for a fixed version. The client and the app share a payload contract; a new major version of the client is only needed when that contract changes.
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/repopages-app/ci/releases).
+
+## Support and security
+
+Questions and problems: support@repopages.app, or open an [issue](https://github.com/repopages-app/ci/issues).
+
+Security problems: security@repopages.app, see [SECURITY.md](SECURITY.md).
 
 ## License
 
