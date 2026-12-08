@@ -10,7 +10,7 @@
 # fonts-noto-cjk (~90 MB) in a derived image.
 FROM node:26-trixie-slim AS node
 
-FROM python:3.12-slim-trixie
+FROM python:3.15-slim-trixie
 
 ARG MERMAID_CLI_VERSION=11
 ARG PLANTUML_VERSION=1.2026.8
