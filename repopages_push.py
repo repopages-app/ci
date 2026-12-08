@@ -1142,7 +1142,10 @@ class Git:
         return data
 
     def tree_files(self):
-        return [p for p in self.run("ls-tree", "-r", "-z", "--name-only", self.sha).split("\0") if p]
+        """Every file path in the commit, relative to the repository root. --full-tree matters when
+        --repo-dir is a subdirectory: without it git lists only that folder, with shortened paths,
+        and the import's prune call would make every other file look deleted."""
+        return [p for p in self.run("ls-tree", "-r", "-z", "--full-tree", "--name-only", self.sha).split("\0") if p]
 
     def parent(self) -> str:
         try:
@@ -2177,9 +2180,13 @@ def run_prune(envelope: dict, tree_paths, url: str, secret: str, a):
         print(f"prune (dry run): {len(body['tree'])} Markdown path(s) in the tree, {size} bytes"
               + (", allowMassArchive" if a.allow_mass_archive else ""), flush=True)
         return 0, 0
-    print(f"prune: {len(body['tree'])} Markdown path(s) in the tree; pages of files not in it are archived", flush=True)
+    print(f"prune: {len(body['tree'])} Markdown path(s) in the tree; asking RepoPages to archive pages of files not in it", flush=True)
     status = send(url, secret, body, "prune")
     if status == 207:
+        # The response cannot carry the reason, so name the likely one here.
+        print("prune: RepoPages did not archive everything (HTTP 207). It refuses when the import would archive all, "
+              "or more than half, of a mapping's pages; the reason is on the RepoPages settings page (Manage → Last run). "
+              "If archiving them is intended, run the import again with --allow-mass-archive.", file=sys.stderr, flush=True)
         return 0, 1
     if not 200 <= status < 300:
         print(f"prune: stopping. HTTP {status or 'network error'}; see the RepoPages settings page or `forge logs`.",
