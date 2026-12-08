@@ -1,5 +1,5 @@
 name: RepoPages
-description: Publish the Markdown changed by a commit (or a whole tree) as Confluence pages through RepoPages, with Mermaid and PlantUML rendered on the runner, and turn edits made in Confluence into pull requests.
+description: Publish the Markdown in your repository as Confluence pages through RepoPages, with Mermaid and PlantUML diagrams.
 author: RepoPages
 branding:
   icon: upload-cloud
