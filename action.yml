@@ -1,4 +1,4 @@
-name: RepoPages
+name: RepoPages for Confluence
 description: Publish the Markdown in your repository as Confluence pages through RepoPages, with Mermaid and PlantUML diagrams.
 author: RepoPages
 branding:
