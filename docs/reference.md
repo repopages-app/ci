@@ -108,5 +108,3 @@ Calls carry at most 15 files and 4 MB. A run sends them one after another and re
 | `1` | A call failed after the retry |
 | `2` | Configuration or renderer error; nothing sent |
 | `3` | Every chunk was sent, but some files failed on the Confluence side (HTTP 207). The settings page lists them under Manage → Last run. `--allow-partial` turns this into a warning |
-
-`pull-edits` has its own exit codes: see [Edits made in Confluence](pull-edits.md).

@@ -110,7 +110,6 @@ python3 repopages_push.py push   --repo owner/name --prefix docs/   # on every p
 ## More
 
 - [Reference](docs/reference.md): inputs, flags, diagrams, images, limits, exit codes.
-- [Edits made in Confluence](docs/pull-edits.md): turn page edits into pull requests.
 - [Changelog](CHANGELOG.md) and [releases](https://github.com/repopages-app/ci/releases).
   `v1` and `ghcr.io/repopages-app/ci:1` follow the newest 1.x release; pin `@v1.2.0` or `:1.2.0` for a fixed version.
 - Questions and problems: support@repopages.app, or open an [issue](https://github.com/repopages-app/ci/issues).
