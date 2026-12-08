@@ -5,7 +5,7 @@ repopages:
   image: ghcr.io/repopages-app/ci:1
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "trigger"
-      when: never   # those pipelines run repopages-pull-edits below (`changes` is always true for them)
+      when: never   # `changes` is always true for those pipelines, so they would sync without a docs change
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes: ['**/*.md', '**/*.markdown', '**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.gif', '**/*.webp', '**/*.svg']
     - if: $CI_PIPELINE_SOURCE == "web"   # Run pipeline with FULL_IMPORT=true for a full import
