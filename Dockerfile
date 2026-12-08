@@ -4,7 +4,7 @@
 # Build:  docker build -t repopages-ci:dev .
 # Use:    docker run --rm -v "$PWD:/repo" -w /repo -e REPOPAGES_URL -e REPOPAGES_SECRET ghcr.io/repopages-app/ci:1 repopages push --repo owner/name
 #
-# Contents: Python 3.12 (runs the client), Node 24 + @mermaid-js/mermaid-cli 11 + Debian Chromium
+# Contents: Python 3.15 (runs the client), Node 26 + @mermaid-js/mermaid-cli 11 + Debian Chromium
 # (Mermaid), a headless JRE + plantuml.jar (PlantUML; its built-in Smetana layout is used when
 # Graphviz is missing, so class/component diagrams work without it), git. For CJK labels add
 # fonts-noto-cjk (~90 MB) in a derived image.
