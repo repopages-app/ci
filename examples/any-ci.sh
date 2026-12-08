@@ -16,6 +16,15 @@ sig=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$REPOPAGES_SECRET" | sed
 curl -sS -X POST -H 'Content-Type: application/json' -H "X-RepoPages-Signature: sha256=$sig" --data-binary "$body" "$REPOPAGES_URL"
 echo
 
-# 2. On every push to the default branch, from the repository checkout:
+# 2. First load: run this once by hand, from the repository checkout. It sends every Markdown file.
+#    python3 repopages_push.py import --repo "$REPO" --prefix "$PREFIX"
+
+# 3. On every push to the default branch: send what the commit changed.
 python3 repopages_push.py push --repo "$REPO" --prefix "$PREFIX"
-# First time, or to resend everything:  python3 repopages_push.py import --repo "$REPO" --prefix "$PREFIX"
+
+# push or import?
+#   push    sends the files one commit changed. Fast; a renamed file keeps its page and history.
+#           The checkout needs the previous commit too (fetch depth 2 or more).
+#   import  sends every file and archives the pages of deleted files. Slower; a renamed file gets
+#           a new page. Use it for the first load, after a failed run, or to resend everything.
+#           It may also replace push in step 3: Confluence then matches the repository after every run.
