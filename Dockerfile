@@ -8,7 +8,7 @@
 # (Mermaid), a headless JRE + plantuml.jar (PlantUML; its built-in Smetana layout is used when
 # Graphviz is missing, so class/component diagrams work without it), git. For CJK labels add
 # fonts-noto-cjk (~90 MB) in a derived image.
-FROM node:24-trixie-slim AS node
+FROM node:26-trixie-slim AS node
 
 FROM python:3.12-slim-trixie
 
