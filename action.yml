@@ -63,7 +63,7 @@ runs:
   steps:
     - name: Cache plantuml.jar
       if: inputs.render != 'off' && inputs.mode != 'pull-edits'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ runner.temp }}/plantuml
         key: plantuml-mit-${{ inputs.plantuml-version }}
