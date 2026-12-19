@@ -4,10 +4,10 @@
 [![Release](https://img.shields.io/github/v/release/repopages-app/ci)](https://github.com/repopages-app/ci/releases)
 [![License: MIT](https://img.shields.io/github/license/repopages-app/ci)](LICENSE)
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-RepoPages%20for%20Confluence-2ea44f?logo=github)](https://github.com/marketplace/actions/repopages-for-confluence)
-[![Atlassian Marketplace](https://img.shields.io/badge/Atlassian%20Marketplace-RepoPages%20for%20Confluence-0052CC)](https://marketplace.atlassian.com/apps/3052580529/repopages-for-confluence?hosting=cloud&tab=overview)
+[![Atlassian Marketplace](https://img.shields.io/badge/Atlassian%20Marketplace-RepoPages%20for%20Confluence-0052CC)](https://marketplace.atlassian.com/apps/3052580529/repopages-real-pages-from-git-markdown?hosting=cloud&tab=overview)
 
 Publish the Markdown in your Git repository as Confluence pages. This is the CI side of
-[RepoPages for Confluence](https://marketplace.atlassian.com/apps/3052580529/repopages-for-confluence?hosting=cloud&tab=overview):
+[RepoPages for Confluence](https://marketplace.atlassian.com/apps/3052580529/repopages-real-pages-from-git-markdown?hosting=cloud&tab=overview):
 your CI sends the files that changed, and RepoPages writes one Confluence page per file.
 
 - **Private repositories work.** Confluence never connects to your Git host; only your own CI reads the repository.
